@@ -1,8 +1,7 @@
-"""Builds the CitySchool site twice from one source:
-   public/  - separate .html pages, for a web host
-   preview/ - one page with #links, for the hosted preview
-Run: python3 build.py"""
-import html, os, re, shutil
+"""Writes the site's .html pages into the top folder of the repo.
+style.css, site.js and img/ there are edited by hand.
+Run: python3 source/build.py"""
+import html, os, re
 from posts import POSTS
 E = html.escape
 MAP = 'https://www.google.com/maps/search/?api=1&amp;query='
@@ -161,18 +160,12 @@ def doc(title, desc, body): return f'''<!DOCTYPE html>
 </body>
 </html>
 '''
-for d in ('public', 'preview'): shutil.rmtree(d, ignore_errors=True)
-for d in ('public', 'preview'): shutil.copytree('web', d)
+ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..')
 files = {k: f for k, f, *_ in PAGES}
-multi = lambda s: re.sub(r'\{\{([\w-]+)\}\}', lambda m: f'{files[SUB[m[1]]]}#{m[1]}' if m[1] in SUB else files[m[1]], s)
-single = lambda s: re.sub(r'\{\{([\w-]+)\}\}', r'#\1', s)
+links = lambda s: re.sub(r'\{\{([\w-]+)\}\}', lambda m: f'{files[SUB[m[1]]]}#{m[1]}' if m[1] in SUB else files[m[1]], s)
 for k, f, t, b in PAGES:
     desc = '<meta name="description" content="CitySchool is a Cambridge IGCSE school in Yangon and Taunggyi, Myanmar, for ages 3 to 16.">'
     cur = 'blogs' if k.startswith('blog') else k
-    open(f'public/{f}', 'w').write(multi(doc(t if k == 'home' else t + ' | CitySchool', desc, header(cur) + f'<main>{b}</main>' + FOOT)))
-views = ''.join(f'<main id="{k}" data-view{"" if k == "home" else " hidden"}>{b}</main>' for k, _, _, b in PAGES)
-desc = '<meta name="claude:search" content="School website for CitySchool, a Cambridge IGCSE school with campuses in Yangon and Taunggyi. Visitors browse programs by age, subjects, teachers, blog posts and campus contacts, and prepare an inquiry. Navy bar with collar stripes, a large student photo on sky blue, and a yellow row of ages to pick from. Also: school homepage, education site.">'
-open('preview/index.html', 'w').write(single(doc('CitySchool website', desc, header('home') + views + FOOT)))
+    with open(os.path.join(ROOT, f), 'w', encoding='utf-8') as out:
+        out.write(links(doc(t if k == 'home' else t + ' | CitySchool', desc, header(cur) + f'<main>{b}</main>' + FOOT)))
 print(len(PAGES), 'pages')
-p = 'preview/index.html'; s = open(p).read()
-open(p, 'w').write(s.replace('</body>', open('preview-state.html').read() + '</body>'))
